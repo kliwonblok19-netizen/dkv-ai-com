@@ -367,21 +367,36 @@ async function initApp() {
   navigateTo('dashboard');
 }
 
+function withTimeout(promise, ms = 5000) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Request timeout')), ms))
+  ]);
+}
+
 async function syncCloudSettings() {
   if (!supabaseClient) return;
+  const badge = document.getElementById('supabaseConnBadge');
+  const apiInd = document.getElementById('apiStatusIndicator');
   try {
-    const { data, error } = await supabaseClient.from('app_settings').select('*');
+    const { data, error } = await withTimeout(
+      supabaseClient.from('app_settings').select('*'),
+      5000
+    );
     if (error) {
       supabaseAuthOk = false;
-      document.getElementById('supabaseConnBadge').textContent = `● Error ${error.code || '401'}`;
-      document.getElementById('supabaseConnBadge').className = 'text-[10px] font-mono text-rose-400';
-      document.getElementById('apiStatusIndicator').textContent = '● Supabase Key Ditolak (401) — Mode Lokal Aktif';
-      document.getElementById('apiStatusIndicator').className = 'font-mono text-[11px] text-amber-400 shrink-0';
+      const errCode = error.code || error.status || '401';
+      badge.textContent = `● Error ${errCode}`;
+      badge.className = 'text-[10px] font-mono text-rose-400';
+      apiInd.textContent = `● Supabase (${errCode}) — Mode Lokal Aktif`;
+      apiInd.className = 'font-mono text-[11px] text-amber-400 shrink-0';
       return;
     }
     supabaseAuthOk = true;
-    document.getElementById('supabaseConnBadge').textContent = '● Supabase Aktif';
-    document.getElementById('supabaseConnBadge').className = 'text-[10px] font-mono text-limeAccent';
+    badge.textContent = '● Supabase Aktif';
+    badge.className = 'text-[10px] font-mono text-limeAccent';
+    apiInd.textContent = '● Supabase Connected';
+    apiInd.className = 'font-mono text-[11px] text-limeAccent shrink-0';
     if (data) {
       data.forEach(row => {
         if (row.key === 'SCHOOL_NAME' && row.value) STATE.schoolName = row.value;
@@ -393,6 +408,11 @@ async function syncCloudSettings() {
       document.getElementById('schoolFooterName').textContent = `${STATE.schoolName} — DKV AI Command Lab (Database & Storage: Supabase Cloud)`;
     }
   } catch (e) {
+    supabaseAuthOk = false;
+    badge.textContent = '● Mode Lokal';
+    badge.className = 'text-[10px] font-mono text-amber-400';
+    apiInd.textContent = '● Offline / Local Mode';
+    apiInd.className = 'font-mono text-[11px] text-amber-400 shrink-0';
     console.warn('Gagal memuat pengaturan cloud:', e);
   }
 }
@@ -811,7 +831,7 @@ async function adminAddBulkUsers() {
   const defaultPass = document.getElementById('bulkPassInput').value.trim() || 'siswa123';
 
   if (!rawText) return showToast('Masukkan minimal satu email.');
-  const lines = rawText.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+  const lines = rawText.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
   const records = lines.map(line => {
     const match = line.match(/<([^>]+)>/);
     const email = (match ? match[1] : line).trim().toLowerCase();
