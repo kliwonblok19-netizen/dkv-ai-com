@@ -811,8 +811,7 @@ async function adminAddBulkUsers() {
   const defaultPass = document.getElementById('bulkPassInput').value.trim() || 'siswa123';
 
   if (!rawText) return showToast('Masukkan minimal satu email.');
-  const lines = rawText.split(/[
-,;]+/).map(s => s.trim()).filter(Boolean);
+  const lines = rawText.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
 
   const records = lines.map(line => {
     const match = line.match(/<([^>]+)>/);
