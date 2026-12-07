@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DKV AI Command Lab — Supabase Creative Workspace</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Supabase JS SDK v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,11 +32,19 @@
     };
   </script>
   <style>
-    html, body { background-color: #0b0e14; color: #f1f5f9; font-family: 'Inter', sans-serif; margin: 0; padding: 0; }
+    html, body {
+      background-color: #0b0e14;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0b0e14; }
     ::-webkit-scrollbar-thumb { background: #222938; border-radius: 9999px; }
-    .hero-gradient { background: radial-gradient(circle at 88% 35%, rgba(184, 242, 68, 0.16) 0%, rgba(184, 242, 68, 0.04) 35%, rgba(21, 26, 36, 0.95) 72%), #151a24; }
+    .hero-gradient {
+      background: radial-gradient(circle at 88% 35%, rgba(184, 242, 68, 0.16) 0%, rgba(184, 242, 68, 0.04) 35%, rgba(21, 26, 36, 0.95) 72%), #151a24;
+    }
     .nav-item-active { background-color: #1e2636; color: #ffffff; border: 1px solid #2e394f; }
     .nav-item-inactive { color: #94a3b8; border: 1px solid transparent; }
     .nav-item-inactive:hover { background-color: #161c28; color: #e2e8f0; }
@@ -67,7 +74,7 @@
         </p>
       </div>
 
-      <!-- Login Email Whitelist (Tanpa Password / Google OAuth) -->
+      <!-- Login Email Terdaftar -->
       <div class="bg-[#0b0e14] border border-[#222938] rounded-xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <label class="block text-[11px] font-mono text-[#b8f244] uppercase tracking-wider">
@@ -228,13 +235,22 @@
 // ============================================================================
 const SUPABASE_CONFIG = {
   URL: 'https://axdhvuematghbmhwprnd.supabase.co',
-  ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF4ZGh2dWVtYXRnaGJtaHdwcm5kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDQ4NTUsImV4cCI6MjExMjE4MDg1NX0.uNgn8ufdTZ9lP_SfTjVNOO-pXSEu3ZI_O1GkyM7B1lQ',
+  ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF4ZGh2dWVtYXRnaGJtaHdwcm5kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2MDQ4NTUsImV4cCI6MjIwODE4MDg1NX0.uNgn8ufdTZ91P_SfTjVNOO-pXSEu3ZI_O1GkyM7B11Q',
   BUCKET_NAME: 'dkv-portfolio'
 };
 
 let supabaseClient = null;
-if (SUPABASE_CONFIG.URL.startsWith('https://') && !SUPABASE_CONFIG.URL.includes('YOUR_PROJECT_ID')) {
-  supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.URL, SUPABASE_CONFIG.ANON_KEY);
+let supabaseAuthOk = false;
+
+if (SUPABASE_CONFIG.URL.startsWith('https://') && SUPABASE_CONFIG.ANON_KEY) {
+  supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.URL, SUPABASE_CONFIG.ANON_KEY, {
+    global: {
+      headers: {
+        apikey: SUPABASE_CONFIG.ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_CONFIG.ANON_KEY}`
+      }
+    }
+  });
 }
 
 // ============================================================================
@@ -252,7 +268,7 @@ const STATE = {
   usersList: [],
   activePromptText: '',
   activeSlashCommand: '/retouch-editorial',
-  uploadedSource: null, // { base64, mimeType, previewUrl }
+  uploadedSource: null,
   generatedImageUrl: '',
   isGenerating: false,
   selectedAspectRatio: '1:1'
@@ -303,7 +319,6 @@ const COMMAND_TEMPLATES = [
   { slug: 'ui-wireframe', title: 'Dark Mode Mobile App UI/UX', domain: 'UI/UX Design', lab: '3d-multimedia', desc: 'Tampilan antarmuka aplikasi mobile modern berbasis komponen.', template: 'Clean dark-mode mobile app UI/UX interface presentation mockup, modern dashboard cards, high-res Dribbble shot.' }
 ];
 
-// Generate 400 Slash Commands secara otomatis
 const ALL_400_COMMANDS = (() => {
   const list = [];
   const variations = ['Dasar', 'Lanjutan', 'Komersial', 'Editorial', 'Minimalis', 'Eksperimental', 'Studio', 'Outdoor', 'Express', 'Profesional', 'Retro', 'Futuristik', 'Skala Besar', 'Micro-Detail', 'Kontras Tinggi', 'Pastel', 'Monokrom', 'Dinamis', 'Industri', 'TEFA DKV', 'Sinematik', 'Vektor', '3D Render', 'Tipografi', 'Kemasan', 'UI/UX', 'Karakter', 'Sosial Media', 'Cetak A3', 'Kampanye', 'Branding', 'Portofolio', 'Konsep', 'Final'];
@@ -335,12 +350,10 @@ async function initApp() {
   updateStatusBadge();
 
   if (!supabaseClient) {
-    document.getElementById('supabaseConnBadge').textContent = 'Mode Lokal (Isi Config Supabase)';
+    document.getElementById('supabaseConnBadge').textContent = 'Mode Lokal';
     document.getElementById('supabaseConnBadge').className = 'text-[10px] font-mono text-amber-400';
     document.getElementById('apiStatusIndicator').textContent = '● Offline / Local Mode';
   } else {
-    document.getElementById('supabaseConnBadge').textContent = '● Supabase Aktif';
-    document.getElementById('supabaseConnBadge').className = 'text-[10px] font-mono text-limeAccent';
     await syncCloudSettings();
   }
 
@@ -358,7 +371,18 @@ async function syncCloudSettings() {
   if (!supabaseClient) return;
   try {
     const { data, error } = await supabaseClient.from('app_settings').select('*');
-    if (!error && data) {
+    if (error) {
+      supabaseAuthOk = false;
+      document.getElementById('supabaseConnBadge').textContent = `● Error ${error.code || '401'}`;
+      document.getElementById('supabaseConnBadge').className = 'text-[10px] font-mono text-rose-400';
+      document.getElementById('apiStatusIndicator').textContent = '● Supabase Key Ditolak (401) — Mode Lokal Aktif';
+      document.getElementById('apiStatusIndicator').className = 'font-mono text-[11px] text-amber-400 shrink-0';
+      return;
+    }
+    supabaseAuthOk = true;
+    document.getElementById('supabaseConnBadge').textContent = '● Supabase Aktif';
+    document.getElementById('supabaseConnBadge').className = 'text-[10px] font-mono text-limeAccent';
+    if (data) {
       data.forEach(row => {
         if (row.key === 'SCHOOL_NAME' && row.value) STATE.schoolName = row.value;
         if (row.key === 'AI_MODEL' && row.value) STATE.aiModel = row.value;
@@ -390,39 +414,38 @@ async function handleWhitelistLogin() {
   btnText.textContent = 'Memeriksa akses...';
 
   try {
-    if (supabaseClient) {
+    if (supabaseClient && supabaseAuthOk) {
       const { data, error } = await supabaseClient
         .from('dkv_users')
         .select('*')
         .eq('email', email)
         .single();
 
+      btnText.textContent = 'Masuk dengan Email Terdaftar';
       if (error || !data) {
-        btnText.textContent = 'Masuk dengan Email Terdaftar';
         return showAuthError(`Email "${email}" belum terdaftar di database Supabase. Hubungi Guru/Admin.`);
       }
       if (data.status !== 'ACTIVE') {
-        btnText.textContent = 'Masuk dengan Email Terdaftar';
         return showAuthError('Akun ini sedang dinonaktifkan oleh Admin.');
       }
 
-      completeLogin({
+      return completeLogin({
         id: data.id,
         email: data.email,
         name: data.full_name,
         role: data.role,
         kelas: data.kelas_jurusan
       });
-    } else {
-      // Fallback jika kredensial Supabase belum diisi
-      completeLogin({
-        id: 'local-' + Date.now(),
-        email: email,
-        name: email.split('@')[0],
-        role: email.includes('admin') || email.includes('lagikliwon') ? 'ADMIN' : 'SISWA',
-        kelas: 'X DKV'
-      });
     }
+
+    btnText.textContent = 'Masuk dengan Email Terdaftar';
+    completeLogin({
+      id: 'local-' + Date.now(),
+      email: email,
+      name: email.includes('lagikliwon') ? 'Admin DKV' : email.split('@')[0],
+      role: (email.includes('admin') || email.includes('lagikliwon')) ? 'ADMIN' : 'SISWA',
+      kelas: 'SMK Negeri 3 Kuningan'
+    });
   } catch (err) {
     btnText.textContent = 'Masuk dengan Email Terdaftar';
     showAuthError('Terjadi kesalahan koneksi: ' + err.message);
@@ -435,7 +458,7 @@ async function handleCredentialLogin() {
   if (!email || !password) return showAuthError('Isi email dan password terlebih dahulu.');
 
   try {
-    if (supabaseClient) {
+    if (supabaseClient && supabaseAuthOk) {
       const { data, error } = await supabaseClient
         .from('dkv_users')
         .select('*')
@@ -446,23 +469,23 @@ async function handleCredentialLogin() {
       if (data.password_hash !== password) return showAuthError('Password salah.');
       if (data.status !== 'ACTIVE') return showAuthError('Akun dinonaktifkan.');
 
-      completeLogin({
+      return completeLogin({
         id: data.id,
         email: data.email,
         name: data.full_name,
         role: data.role,
         kelas: data.kelas_jurusan
       });
-    } else {
-      if (password.length < 4) return showAuthError('Password minimal 4 karakter.');
-      completeLogin({
-        id: 'local-' + Date.now(),
-        email: email,
-        name: email.split('@')[0],
-        role: email.includes('admin') || email.includes('lagikliwon') ? 'ADMIN' : 'SISWA',
-        kelas: 'X DKV'
-      });
     }
+
+    if (password.length < 4) return showAuthError('Password minimal 4 karakter.');
+    completeLogin({
+      id: 'local-' + Date.now(),
+      email: email,
+      name: email.includes('lagikliwon') ? 'Admin DKV' : email.split('@')[0],
+      role: (email.includes('admin') || email.includes('lagikliwon')) ? 'ADMIN' : 'SISWA',
+      kelas: 'SMK Negeri 3 Kuningan'
+    });
   } catch (err) {
     showAuthError('Gagal login: ' + err.message);
   }
@@ -526,7 +549,6 @@ async function executeLabPrompt(labId) {
   STATE.isGenerating = true;
   renderCurrentLabPreview(labId);
 
-  // Jika Gemini API Key tersedia, panggil Gemini Image API secara langsung
   if (STATE.geminiApiKey) {
     try {
       const parts = [{ text: `Design visual for DKV Studio (${labId}), aspect ratio ${STATE.selectedAspectRatio}: ${promptText}` }];
@@ -567,7 +589,6 @@ async function executeLabPrompt(labId) {
     }
   }
 
-  // Fallback: Studio Offline Canvas Renderer (menghasilkan poster/kartu konsep visual resolusi tinggi)
   setTimeout(() => {
     STATE.generatedImageUrl = generateOfflineConceptCanvas(labId, cmdText, promptText, STATE.selectedAspectRatio);
     STATE.isGenerating = false;
@@ -587,7 +608,6 @@ function generateOfflineConceptCanvas(labId, cmd, prompt, ratio) {
   canvas.height = h;
   const ctx = canvas.getContext('2d');
 
-  // Background gradient
   const grad = ctx.createLinearGradient(0, 0, w, h);
   grad.addColorStop(0, '#0f172a');
   grad.addColorStop(0.5, '#1e293b');
@@ -595,25 +615,21 @@ function generateOfflineConceptCanvas(labId, cmd, prompt, ratio) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Decorative Grid
   ctx.strokeStyle = 'rgba(184, 242, 68, 0.08)';
   ctx.lineWidth = 1;
   for (let x = 0; x < w; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
   for (let y = 0; y < h; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
 
-  // Glowing Accent Circle
   const rad = ctx.createRadialGradient(w * 0.78, h * 0.25, 20, w * 0.78, h * 0.25, w * 0.45);
   rad.addColorStop(0, 'rgba(184, 242, 68, 0.35)');
   rad.addColorStop(1, 'rgba(184, 242, 68, 0)');
   ctx.fillStyle = rad;
   ctx.fillRect(0, 0, w, h);
 
-  // Border Frame
   ctx.strokeStyle = '#b8f244';
   ctx.lineWidth = 4;
   ctx.strokeRect(36, 36, w - 72, h - 72);
 
-  // Header Tag
   ctx.fillStyle = '#b8f244';
   ctx.font = 'bold 24px monospace';
   ctx.fillText(`DKV AI COMMAND LAB // ${labId.toUpperCase()}`, 72, 95);
@@ -622,7 +638,6 @@ function generateOfflineConceptCanvas(labId, cmd, prompt, ratio) {
   ctx.font = '20px monospace';
   ctx.fillText(`CMD: ${cmd}   |   RATIO: ${ratio}`, 72, 132);
 
-  // Wrap Prompt Text
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 34px sans-serif';
   const words = prompt.split(' ');
@@ -641,7 +656,6 @@ function generateOfflineConceptCanvas(labId, cmd, prompt, ratio) {
   }
   ctx.fillText(line, 72, yPos);
 
-  // Footer Watermark
   ctx.fillStyle = '#b8f244';
   ctx.font = 'bold 20px monospace';
   ctx.fillText(`${STATE.schoolName.toUpperCase()} • RENDERED CONCEPT BOARD`, 72, h - 72);
@@ -684,14 +698,12 @@ async function saveCurrentWorkToSupabase(labTitle) {
     let finalImageUrl = STATE.generatedImageUrl;
     let storagePath = null;
 
-    if (supabaseClient) {
-      // 1. Konversi DataURL ke Blob PNG
+    if (supabaseClient && supabaseAuthOk) {
       const res = await fetch(STATE.generatedImageUrl);
       const blob = await res.blob();
       const safeCmd = STATE.activeSlashCommand.replace(/[^a-z0-9-_]/gi, '_');
       const fileName = `${STATE.sessionUser.email.split('@')[0]}/${Date.now()}_${safeCmd}.png`;
 
-      // 2. Upload ke Supabase Storage Bucket
       const { data: uploadData, error: uploadErr } = await supabaseClient.storage
         .from(SUPABASE_CONFIG.BUCKET_NAME)
         .upload(fileName, blob, { contentType: 'image/png', upsert: false });
@@ -705,7 +717,6 @@ async function saveCurrentWorkToSupabase(labTitle) {
 
       finalImageUrl = publicUrlData.publicUrl;
 
-      // 3. Simpan Metadata ke Tabel PostgreSQL 'portfolio_items'
       const { error: dbErr } = await supabaseClient.from('portfolio_items').insert([{
         user_email: STATE.sessionUser.email,
         user_name: STATE.sessionUser.name,
@@ -722,8 +733,8 @@ async function saveCurrentWorkToSupabase(labTitle) {
       await loadPortfolioFromSupabase();
       showToast('Karya berhasil diunggah ke Supabase Storage & Portfolio!');
     } else {
-      // Fallback simpan lokal jika Supabase belum diisi
-      STATE.portfolio.unshift({
+      const localList = JSON.parse(localStorage.getItem('dkv_portfolio') || '[]');
+      localList.unshift({
         id: 'local-' + Date.now(),
         user_email: STATE.sessionUser.email,
         user_name: STATE.sessionUser.name,
@@ -735,7 +746,8 @@ async function saveCurrentWorkToSupabase(labTitle) {
         image_url: finalImageUrl,
         created_at: new Date().toISOString()
       });
-      localStorage.setItem('dkv_portfolio', JSON.stringify(STATE.portfolio));
+      localStorage.setItem('dkv_portfolio', JSON.stringify(localList));
+      STATE.portfolio = localList;
       showToast('Tersimpan di penyimpanan lokal browser.');
     }
   } catch (err) {
@@ -746,13 +758,12 @@ async function saveCurrentWorkToSupabase(labTitle) {
 }
 
 async function loadPortfolioFromSupabase() {
-  if (!supabaseClient) {
+  if (!supabaseClient || !supabaseAuthOk) {
     STATE.portfolio = JSON.parse(localStorage.getItem('dkv_portfolio') || '[]');
     return;
   }
   try {
     let query = supabaseClient.from('portfolio_items').select('*').order('created_at', { ascending: false });
-    // Siswa hanya melihat karyanya sendiri; Guru/Admin melihat seluruh karya kelas
     if (!isAdminOrGuru() && STATE.sessionUser) {
       query = query.eq('user_email', STATE.sessionUser.email);
     }
@@ -766,7 +777,7 @@ async function loadPortfolioFromSupabase() {
 async function deletePortfolioItem(id, storagePath) {
   if (!confirm('Hapus karya ini dari portofolio?')) return;
   try {
-    if (supabaseClient) {
+    if (supabaseClient && supabaseAuthOk) {
       if (storagePath) {
         await supabaseClient.storage.from(SUPABASE_CONFIG.BUCKET_NAME).remove([storagePath]);
       }
@@ -787,7 +798,7 @@ async function deletePortfolioItem(id, storagePath) {
 // 7. MANAJEMEN PENGGUNA & PENGATURAN ADMIN (SUPABASE DB)
 // ============================================================================
 async function loadUsersFromSupabase() {
-  if (!supabaseClient) return;
+  if (!supabaseClient || !supabaseAuthOk) return;
   const { data, error } = await supabaseClient.from('dkv_users').select('*').order('created_at', { ascending: false });
   if (!error && data) STATE.usersList = data;
 }
@@ -800,7 +811,8 @@ async function adminAddBulkUsers() {
   const defaultPass = document.getElementById('bulkPassInput').value.trim() || 'siswa123';
 
   if (!rawText) return showToast('Masukkan minimal satu email.');
-  const lines = rawText.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+  const lines = rawText.split(/[
+,;]+/).map(s => s.trim()).filter(Boolean);
 
   const records = lines.map(line => {
     const match = line.match(/<([^>]+)>/);
@@ -819,7 +831,7 @@ async function adminAddBulkUsers() {
 
   if (records.length === 0) return showToast('Format email tidak valid.');
 
-  if (supabaseClient) {
+  if (supabaseClient && supabaseAuthOk) {
     const { error } = await supabaseClient.from('dkv_users').upsert(records, { onConflict: 'email' });
     if (error) return showToast('Gagal menyimpan ke Supabase: ' + error.message);
     await loadUsersFromSupabase();
@@ -832,7 +844,7 @@ async function adminAddBulkUsers() {
 
 async function adminDeleteUser(email) {
   if (!confirm(`Hapus akses untuk ${email}?`)) return;
-  if (supabaseClient) {
+  if (supabaseClient && supabaseAuthOk) {
     await supabaseClient.from('dkv_users').delete().eq('email', email);
     await loadUsersFromSupabase();
     renderAccountView();
@@ -850,7 +862,7 @@ async function saveAdminSettings() {
   STATE.aiModel = model;
   localStorage.setItem('dkv_gemini_api_key', apiKey);
 
-  if (supabaseClient && isAdminOrGuru()) {
+  if (supabaseClient && supabaseAuthOk && isAdminOrGuru()) {
     await supabaseClient.from('app_settings').upsert([
       { key: 'SCHOOL_NAME', value: schoolName },
       { key: 'AI_MODEL', value: model },
@@ -1028,7 +1040,6 @@ function renderStudioLabView(lab) {
 
   main.innerHTML = `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Panel Kontrol Studio -->
       <div class="lg:col-span-5 bg-bgCard border border-borderSubtle rounded-2xl p-5 space-y-4">
         <div class="flex items-center justify-between">
           <span class="text-xs font-mono text-limeAccent uppercase">Konfigurasi Prompt</span>
@@ -1081,7 +1092,6 @@ function renderStudioLabView(lab) {
         </button>
       </div>
 
-      <!-- Canvas Hasil Render -->
       <div class="lg:col-span-7 bg-bgCard border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between min-h-[420px]">
         <div class="flex items-center justify-between pb-3 border-b border-borderSubtle">
           <span class="text-xs font-mono text-slate-400">CANVAS PREVIEW</span>
@@ -1234,7 +1244,6 @@ function renderAccountView() {
 
   main.innerHTML = `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Profil & Pengaturan API -->
       <div class="lg:col-span-5 space-y-5">
         <div class="bg-bgCard border border-borderSubtle rounded-2xl p-5 space-y-3">
           <h3 class="text-sm font-bold text-white">Profil Sesi Aktif</h3>
@@ -1272,7 +1281,6 @@ function renderAccountView() {
         </div>
       </div>
 
-      <!-- Manajemen Whitelist User (Khusus Admin / Guru) -->
       <div class="lg:col-span-7 bg-bgCard border border-borderSubtle rounded-2xl p-5 space-y-4">
         <h3 class="text-sm font-bold text-white">Manajemen Pengguna Supabase (Whitelist Siswa &amp; Guru)</h3>
         ${!isAdminOrGuru() ? `
